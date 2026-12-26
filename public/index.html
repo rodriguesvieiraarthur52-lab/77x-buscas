@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>77X BUSCAS — Consulta Pública</title>
+<style>
+  :root{
+    --bg:#0a0a0f; --panel:#111118; --panel2:#16161f; --line:#22222c;
+    --red:#ff2b2b; --red2:#ff5c5c; --txt:#eaeaf0; --muted:#8a8a97; --green:#21c777;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',system-ui,-apple-system,Segoe UI,Arial,sans-serif;
+    background:radial-gradient(1200px 500px at 50% -10%, #1a1a24 0%, var(--bg) 60%);
+    color:var(--txt);min-height:100%;display:flex;flex-direction:column;
+  }
+  header{
+    padding:16px 22px;display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--line);background:rgba(10,10,15,.85);backdrop-filter:blur(8px);
+    position:sticky;top:0;z-index:20;
+  }
+  .logo{font-weight:900;letter-spacing:3px;font-size:22px;color:var(--red)}
+  .logo span{color:var(--txt)}
+  .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+  .hero{padding:42px 18px 20px;text-align:center}
+  .hero h1{font-size:34px;font-weight:900;letter-spacing:1px}
+  .hero h1 em{font-style:normal;color:var(--red)}
+  .hero p{color:var(--muted);margin-top:8px;font-size:13px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 10px}
+  .tab{
+    padding:8px 14px;border-radius:9px;background:var(--panel);border:1px solid var(--line);
+    color:var(--muted);cursor:pointer;font-size:13px;user-select:none;transition:.15s;
+  }
+  .tab:hover{color:var(--txt);border-color:#3a3a48}
+  .tab.active{background:linear-gradient(180deg,var(--red),#d81f1f);color:#fff;border-color:var(--red);box-shadow:0 0 18px rgba(255,43,43,.35)}
+  .search{display:flex;gap:8px;max-width:720px;width:100%;margin:12px auto 0;padding:0 14px}
+  .search input{
+    flex:1;padding:15px 16px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel);color:#fff;font-size:15px;outline:none;transition:.15s;
+  }
+  .search input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,43,43,.15)}
+  .search button{
+    padding:15px 22px;border-radius:12px;border:0;background:linear-gradient(180deg,var(--red),#c91c1c);
+    color:#fff;font-weight:800;cursor:pointer;font-size:14px;letter-spacing:.5px;
+  }
+  .search button:hover{filter:brightness(1.1)}
+  .search button:disabled{opacity:.6;cursor:progress}
+  .result{max-width:920px;width:100%;margin:26px auto 60px;padding:0 14px}
+  .card{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:14px;padding:18px 18px;margin-bottom:14px;
+    box-shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  .card h3{font-size:15px;color:var(--red2);margin-bottom:12px;letter-spacing:.3px}
+  .kv{display:grid;grid-template-columns:180px 1fr;gap:8px 14px;font-size:13.5px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .kv div:nth-child(even){word-break:break-word}
+  .loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1s infinite}
+  @keyframes pulse{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
+  .err{color:#ff6b6b;font-size:13px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;background:#1a2a1e;color:var(--green);border:1px solid #234a30}
+  footer{
+    margin-top:auto;border-top:1px solid var(--line);padding:16px 20px;color:var(--muted);
+    font-size:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;
+  }
+  footer a{color:var(--red2);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .history{max-width:920px;width:100%;margin:0 auto 40px;padding:0 14px}
+  .history h4{font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:1px}
+  .hrow{display:flex;gap:8px;flex-wrap:wrap}
+  .hchip{font-size:11px;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .hchip:hover{border-color:var(--red);color:#fff}
+  @media(max-width:520px){
+    .hero h1{font-size:26px}
+    .kv{grid-template-columns:1fr;gap:2px}
+    .kv div:nth-child(odd){margin-top:6px}
+    .search{flex-direction:column}
+    .search button{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">77X <span>BUSCAS</span></div>
+  <div class="badge">dados públicos · LGPD</div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>77X <em>BUSCAS</em></h1>
+    <p>Consulta pública e gratuita — CNPJ, CEP, DDD, Diário Oficial e Processos</p>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-t="cnpj">CNPJ</div>
+    <div class="tab" data-t="cep">CEP</div>
+    <div class="tab" data-t="ddd">DDD</div>
+    <div class="tab" data-t="diario">Diário Oficial</div>
+    <div class="tab" data-t="processos">Processos</div>
+  </div>
+
+  <div class="search">
+    <input id="q" placeholder="digite o CNPJ (14 dígitos)" autocomplete="off">
+    <button id="btn" onclick="buscar()">Buscar</button>
+  </div>
+
+  <div class="result" id="res"></div>
+
+  <div class="history" id="hist">
+    <h4>BUSCAS RECENTES</h4>
+    <div class="hrow" id="hrow"></div>
+  </div>
+</main>
+
+<footer>
+  <div>77X Buscas — agrega apenas dados públicos oficiais. Não armazena CPF/dados sensíveis.</div>
+  <div>
+    <a href="#" onclick="abrirRemocao();return false;">Solicitar remoção (LGPD)</a>
+  </div>
+</footer>
+
+<script>
+const placeholders = {
+  cnpj: 'digite o CNPJ (14 dígitos)',
+  cep: 'digite o CEP (8 dígitos)',
+  ddd: 'digite o DDD (2 dígitos)',
+  diario: 'nome ou termo no Diário Oficial',
+  processos: 'nome da parte (ex.: José da Silva)'
+};
+
+let tipo = 'cnpj';
+let buscando = false;
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    tipo = t.dataset.t;
+    document.getElementById('q').placeholder = placeholders[tipo];
+    document.getElementById('q').value = '';
+    document.getElementById('res').innerHTML = '';
+  };
+});
+
+document.getElementById('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') buscar();
+});
+
+function salvarHistorico(q, tipo){
+  try {
+    const arr = JSON.parse(localStorage.getItem('77x-hist') || '[]');
+    arr.unshift({ q, tipo, ts: Date.now() });
+    localStorage.setItem('77x-hist', JSON.stringify(arr.slice(0, 12)));
+    renderHistorico();
+  } catch {}
+}
+
+function renderHistorico(){
+  const row = document.getElementById('hrow');
+  row.innerHTML = '';
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem('77x-hist') || '[]'); } catch {}
+  arr.forEach(h => {
+    const c = document.createElement('div');
+    c.className = 'hchip';
+    c.textContent = '[' + h.tipo + '] ' + h.q;
+    c.onclick = () => {
+      tipo = h.tipo;
+      document.querySelectorAll('.tab').forEach(x => {
+        x.classList.toggle('active', x.dataset.t === h.tipo);
+      });
+      document.getElementById('q').value = h.q;
+      buscar();
+    };
+    row.appendChild(c);
+  });
+}
+
+async function buscar(){
+  if (buscando) return;
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+
+  const res = document.getElementById('res');
+  const btn = document.getElementById('btn');
+  buscando = true; btn.disabled = true;
+  res.innerHTML = '<div class="card"><div class="loading"><span class="dot"></span> buscando dados públicos...</div></div>';
+
+  try {
+    let url, opts;
+    if (tipo === 'processos') {
+      url = '/api/processos';
+      opts = { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ nome: q }) };
+    } else if (tipo === 'diario') {
+      url = '/api/diario?q=' + encodeURIComponent(q);
+      opts = {};
+    } else {
+      url = '/api/' + tipo + '/' + encodeURIComponent(q);
+      opts = {};
+    }
+
+    const r = await fetch(url, opts);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro || 'erro na consulta');
+
+    salvarHistorico(q, tipo);
+    render(j.data, tipo);
+  } catch (e) {
+    res.innerHTML = `<div class="card"><div class="err">Erro: ${e.message}</div></div>`;
+  } finally {
+    buscando = false; btn.disabled = false;
+  }
+}
+
+function esc(v){ return String(v ?? '-').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); }
+
+function render(d, t){
+  const res = document.getElementById('res');
+  res.innerHTML = '';
+
+  if (t === 'cnpj' && d.razao_social){
+    res.innerHTML = `
+      <div class="card">
+        <h3>${esc(d.razao_social)} <span class="pill">${esc(d.descricao_situacao_cadastral || 'ativa')}</span></h3>
+        <div class="kv">
+          <div>CNPJ</div><div>${esc(d.cnpj)}</div>
+          <div>Nome fantasia</div><div>${esc(d.nome_fantasia || '-')}</div>
+          <div>Porte</div><div>${esc(d.porte || '-')}</div>
+          <div>Capital social</div><div>${d.capital_social ? 'R$ ' + Number(d.capital_social).toLocaleString('pt-BR') : '-'}</div>
+          <div>Data de abertura</div><div>${esc(d.data_inicio_atividade || '-')}</div>
+          <div>Endereço</div><div>${esc(d.logradouro || '')} ${esc(d.numero || '')} ${esc(d.complemento || '')} — ${esc(d.bairro || '')}, ${esc(d.municipio || '')}/${esc(d.uf || '')}</div>
+          <div>CEP</div><div>${esc(d.cep || '-')}</div>
+          <div>CNAE principal</div><div>${esc(d.cnae_fiscal_descricao || d.cnae_fiscal || '-')}</div>
+          <div>Telefone</div><div>${esc(d.ddd_telefone_1 || '-')}</div>
+          <div>E-mail</div><div>${esc(d.email || '-')}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (t === 'cep' && (d.cep || d.street)){
+    res.innerHTML = `
+      <div class="card">
+        <h3>CEP ${esc(d.cep || '-')}</h3>
+        <div class="kv">
+          <div>Logradouro</div><div>${esc(d.logradouro || d.street || '-')}</div>
+          <div>Bairro</div><div>${esc(d.bairro || d.neighborhood || '-')}</div>
+          <div>Cidade</div><div>${esc(d.localidade || d.city || '-')}/${esc(d.uf || d.state || '-')}</div>
+          <div>DDD</div><div>${esc(d.ddd || '-')}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (t === 'ddd' && d.cities){
+    res.innerHTML = `
+      <div class="card">
+        <h3>DDD ${esc(d.state || '')}</h3>
+        <div class="kv">
+          <div>Estado</div><div>${esc(d.state || '-')}</div>
+          <div>Cidades atendidas</div><div>${d.cities.map(esc).join(', ')}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (t === 'diario' && (d.gazettes || d.hits)){
+    const arr = d.gazettes || d.hits || [];
+    if (!arr.length) { res.innerHTML = '<div class="card"><div class="err">nenhum resultado encontrado.</div></div>'; return; }
+    res.innerHTML = arr.slice(0,10).map(g => `
+      <div class="card">
+        <h3>${esc(g.territory_name || g.state_code || 'Diário Oficial')} — ${esc((g.date||'').slice(0,10))}</h3>
+        <div class="kv">
+          <div>Edição</div><div>${esc(g.edition || '-')}</div>
+          <div>Trecho</div><div>${esc((g.excerpts && g.excerpts.join(' ') || g.snippet || '').slice(0,400))}</div>
+          <div>Fonte</div><div><a href="${esc(g.url || '#')}" target="_blank" style="color:var(--red2)">abrir</a></div>
+        </div>
+      </div>`).join('');
+    return;
+  }
+
+  if (t === 'processos' && d.hits){
+    const arr = d.hits.hits || [];
+    if (!arr.length) { res.innerHTML = '<div class="card"><div class="err">nenhum processo encontrado.</div></div>'; return; }
+    res.innerHTML = arr.slice(0,10).map(h => {
+      const s = h._source || {};
+      return `
+        <div class="card">
+          <h3>${esc(s.numeroProcesso || h._id || 'processo')}</h3>
+          <div class="kv">
+            <div>Tribunal</div><div>${esc(s.tribunal || '-')}</div>
+            <div>Classe</div><div>${esc(s.classe?.nome || '-')}</div>
+            <div>Órgão</div><div>${esc(s.orgaoJulgador?.nome || '-')}</div>
+            <div>Data de distribuição</div><div>${esc(s.dataAjuizamento || '-')}</div>
+            <div>Partes</div><div>${esc((s.partes || []).map(p => p.nome).join(', ') || '-')}</div>
+          </div>
+        </div>`;
+    }).join('');
+    return;
+  }
+
+  if (d.aviso){
+    res.innerHTML = `<div class="card"><div class="err">${esc(d.aviso)}</div></div>`;
+    return;
+  }
+
+  res.innerHTML = `<div class="card"><pre style="white-space:pre-wrap;font-size:12px;color:#bbb">${esc(JSON.stringify(d, null, 2))}</pre></div>`;
+}
+
+function abrirRemocao(){
+  const contato = prompt('Informe um e-mail ou contato para retorno:');
+  if (!contato) return;
+  const motivo = prompt('Motivo (opcional):') || '';
+  fetch('/api/lgpd/remocao', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ contato, motivo })
+  }).then(r => r.json()).then(j => alert(j.msg || 'pedido registrado')).catch(() => alert('erro ao enviar'));
+}
+
+renderHistorico();
+</script>
+</body>
+</html>
