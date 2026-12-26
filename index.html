@@ -61,11 +61,14 @@
   .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1s infinite}
   @keyframes pulse{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
   .err{color:#ff6b6b;font-size:13px}
+  .ok{color:var(--green);font-size:13px}
   .pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;background:#1a2a1e;color:var(--green);border:1px solid #234a30}
+  .pill-bad{background:#2a1414;color:#ff6b6b;border-color:#4a2020}
   footer{
     margin-top:auto;border-top:1px solid var(--line);padding:16px 20px;color:var(--muted);
     font-size:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;
   }
+  footer a{color:var(--red2);text-decoration:none}
   @media(max-width:520px){
     .hero h1{font-size:26px}
     .kv{grid-template-columns:1fr;gap:2px}
@@ -85,18 +88,20 @@
 <main>
   <section class="hero">
     <h1>77X <em>BUSCAS</em></h1>
-    <p>Consulta pública e gratuita — CNPJ, CEP, DDD e Diário Oficial</p>
+    <p>Consulta pública e gratuita — CNPJ, CEP, DDD, CPF (validação), Telefone e Diário Oficial</p>
   </section>
 
   <div class="tabs" id="tabs">
     <div class="tab active" data-t="cnpj">CNPJ</div>
     <div class="tab" data-t="cep">CEP</div>
     <div class="tab" data-t="ddd">DDD</div>
+    <div class="tab" data-t="cpf">CPF</div>
+    <div class="tab" data-t="tel">Telefone</div>
     <div class="tab" data-t="diario">Diário Oficial</div>
   </div>
 
   <div class="search">
-    <input id="q" placeholder="digite o CNPJ (14 dígitos)" autocomplete="off">
+    <input id="q" placeholder="digite o CNPJ (14 dígitos)" autocomplete="off" inputmode="numeric">
     <button id="btn" onclick="buscar()">Buscar</button>
   </div>
 
@@ -104,8 +109,8 @@
 </main>
 
 <footer>
-  <div>77X Buscas — agrega apenas dados públicos oficiais.</div>
-  <div>Fontes: BrasilAPI · ViaCEP · Querido Diário</div>
+  <div>77X Buscas — apenas dados públicos. Não consulta dados pessoais de terceiros.</div>
+  <div>Fontes: BrasilAPI · ViaCEP · Querido Diário · Receita Federal</div>
 </footer>
 
 <script>
@@ -113,6 +118,8 @@ const placeholders = {
   cnpj: 'digite o CNPJ (14 dígitos)',
   cep: 'digite o CEP (8 dígitos)',
   ddd: 'digite o DDD (2 dígitos)',
+  cpf: 'digite o CPF (11 dígitos) — só validação',
+  tel: 'digite o telefone (DDD + número)',
   diario: 'nome ou termo no Diário Oficial'
 };
 let tipo = 'cnpj';
@@ -132,6 +139,54 @@ document.getElementById('q').addEventListener('keydown', e => {
   if (e.key === 'Enter') buscar();
 });
 
+/* ---------- VALIDADOR CPF ---------- */
+function validaCPF(cpf){
+  cpf = String(cpf).replace(/\D/g,'');
+  if (cpf.length !== 11) return { ok:false, motivo:'CPF precisa ter 11 dígitos' };
+  if (/^(\d)\1{10}$/.test(cpf)) return { ok:false, motivo:'sequência repetida' };
+  let s = 0;
+  for (let i=0;i<9;i++) s += parseInt(cpf[i]) * (10-i);
+  let d1 = 11 - (s % 11);
+  if (d1 >= 10) d1 = 0;
+  if (d1 !== parseInt(cpf[9])) return { ok:false, motivo:'1º dígito verificador inválido' };
+  s = 0;
+  for (let i=0;i<10;i++) s += parseInt(cpf[i]) * (11-i);
+  let d2 = 11 - (s % 11);
+  if (d2 >= 10) d2 = 0;
+  if (d2 !== parseInt(cpf[10])) return { ok:false, motivo:'2º dígito verificador inválido' };
+  return { ok:true };
+}
+function regiaoFiscalCPF(cpf){
+  const d = String(cpf).replace(/\D/g,'')[0];
+  const map = {
+    '0':'São Paulo (SP)',
+    '1':'São Paulo (SP)',
+    '2':'Rio de Janeiro (RJ) / Espírito Santo (ES)',
+    '3':'Minas Gerais (MG)',
+    '4':'Paraná (PR) / Santa Catarina (SC)',
+    '5':'Rio Grande do Sul (RS)',
+    '6':'Distrito Federal (DF) / Goiás (GO) / Mato Grosso (MT) / Mato Grosso do Sul (MS) / Tocantins (TO)',
+    '7':'Acre (AC) / Amazonas (AM) / Amapá (AP) / Pará (PA) / Rondônia (RO) / Roraima (RR)',
+    '8':'Ceará (CE) / Maranhão (MA) / Piauí (PI)',
+    '9':'Alagoas (AL) / Bahia (BA) / Paraíba (PB) / Pernambuco (PE) / Rio Grande do Norte (RN) / Sergipe (SE)'
+  };
+  return map[d] || '-';
+}
+
+/* ---------- VALIDADOR TELEFONE ---------- */
+function analisaTelefone(tel){
+  const d = String(tel).replace(/\D/g,'');
+  if (d.length < 10 || d.length > 11) return { ok:false, motivo:'telefone precisa ter 10 ou 11 dígitos (com DDD)' };
+  const ddd = d.slice(0,2);
+  const numero = d.slice(2);
+  const isCelular = d.length === 11 && numero[0] === '9';
+  const tipoNum = d.length === 11 ? (isCelular ? 'Celular' : 'Fixo (formato inválido para 11 dígitos)') : 'Fixo';
+  if (d.length === 11 && numero[0] !== '9') return { ok:false, motivo:'11 dígitos mas sem 9 no início — celular deve começar com 9' };
+  if (d.length === 10 && numero[0] === '9') return { ok:false, motivo:'10 dígitos mas com 9 — celular precisa 11 dígitos (9 + 8)' };
+  return { ok:true, ddd, numero, tipoNum };
+}
+
+/* ---------- BUSCAR ---------- */
 async function buscar(){
   if (buscando) return;
   const q = document.getElementById('q').value.trim();
@@ -140,35 +195,138 @@ async function buscar(){
   const res = document.getElementById('res');
   const btn = document.getElementById('btn');
   buscando = true; btn.disabled = true;
-  res.innerHTML = '<div class="card"><div class="loading"><span class="dot"></span> buscando dados públicos...</div></div>';
+  res.innerHTML = '<div class="card"><div class="loading"><span class="dot"></span> processando...</div></div>';
 
   try {
-    let data;
+    if (tipo === 'cpf') {
+      const r = validaCPF(q);
+      if (!r.ok) {
+        res.innerHTML = `<div class="card"><h3>CPF inválido</h3><div class="err">${r.motivo}</div></div>`;
+        return;
+      }
+      const cpf = q.replace(/\D/g,'');
+      const regiao = regiaoFiscalCPF(cpf);
+      const fmt = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');
+      res.innerHTML = `
+        <div class="card">
+          <h3>CPF ${fmt} <span class="pill">válido</span></h3>
+          <div class="kv">
+            <div>Região fiscal</div><div>${regiao}</div>
+            <div>Observação</div><div>Este site apenas valida os dígitos. Não consulta nome, endereço ou dados de terceiros (LGPD).</div>
+            <div>Consulta oficial</div><div><a href="https://servicos.receita.fazenda.gov.br/Servicos/CPF/ConsultaSituacao/ConsultaPublica.asp" target="_blank" style="color:var(--red2)">gov.br — situação cadastral (só o titular)</a></div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (tipo === 'tel') {
+      const r = analisaTelefone(q);
+      if (!r.ok) {
+        res.innerHTML = `<div class="card"><h3>Telefone inválido</h3><div class="err">${r.motivo}</div></div>`;
+        return;
+      }
+      // busca cidades do DDD via BrasilAPI
+      let cidades = '—';
+      try {
+        const rr = await fetch(`https://brasilapi.com.br/api/ddd/v1/${r.ddd}`);
+        if (rr.ok) {
+          const j = await rr.json();
+          cidades = (j.cities || []).join(', ');
+        }
+      } catch {}
+      res.innerHTML = `
+        <div class="card">
+          <h3>Telefone (${r.ddd}) ${r.numero} <span class="pill">${r.tipoNum}</span></h3>
+          <div class="kv">
+            <div>DDD</div><div>${r.ddd}</div>
+            <div>Número</div><div>${r.numero}</div>
+            <div>Tipo</div><div>${r.tipoNum}</div>
+            <div>Cidades do DDD</div><div>${cidades}</div>
+            <div>Observação</div><div>Este site não consulta titularidade de número. Consulta reversa (quem é o dono) não é pública e é vedada pela LGPD.</div>
+          </div>
+        </div>`;
+      return;
+    }
+
     if (tipo === 'cnpj') {
       const c = q.replace(/\D/g,'');
       if (c.length !== 14) throw new Error('CNPJ precisa 14 dígitos');
       const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${c}`);
       if (!r.ok) throw new Error('CNPJ não encontrado');
-      data = await r.json();
-    } else if (tipo === 'cep') {
+      const d = await r.json();
+      res.innerHTML = `
+        <div class="card">
+          <h3>${esc(d.razao_social)} <span class="pill">${esc(d.descricao_situacao_cadastral || 'ativa')}</span></h3>
+          <div class="kv">
+            <div>CNPJ</div><div>${esc(d.cnpj)}</div>
+            <div>Nome fantasia</div><div>${esc(d.nome_fantasia || '-')}</div>
+            <div>Porte</div><div>${esc(d.porte || '-')}</div>
+            <div>Capital social</div><div>${d.capital_social ? 'R$ ' + Number(d.capital_social).toLocaleString('pt-BR') : '-'}</div>
+            <div>Abertura</div><div>${esc(d.data_inicio_atividade || '-')}</div>
+            <div>Endereço</div><div>${esc(d.logradouro || '')} ${esc(d.numero || '')} — ${esc(d.bairro || '')}, ${esc(d.municipio || '')}/${esc(d.uf || '')}</div>
+            <div>CEP</div><div>${esc(d.cep || '-')}</div>
+            <div>CNAE</div><div>${esc(d.cnae_fiscal_descricao || '-')}</div>
+            <div>Telefone</div><div>${esc(d.ddd_telefone_1 || '-')}</div>
+            <div>E-mail</div><div>${esc(d.email || '-')}</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (tipo === 'cep') {
       const c = q.replace(/\D/g,'');
       if (c.length !== 8) throw new Error('CEP precisa 8 dígitos');
       const r = await fetch(`https://viacep.com.br/ws/${c}/json/`);
       if (!r.ok) throw new Error('CEP inválido');
-      data = await r.json();
-      if (data.erro) throw new Error('CEP não encontrado');
-    } else if (tipo === 'ddd') {
+      const d = await r.json();
+      if (d.erro) throw new Error('CEP não encontrado');
+      res.innerHTML = `
+        <div class="card">
+          <h3>CEP ${esc(d.cep)}</h3>
+          <div class="kv">
+            <div>Logradouro</div><div>${esc(d.logradouro || '-')}</div>
+            <div>Bairro</div><div>${esc(d.bairro || '-')}</div>
+            <div>Cidade</div><div>${esc(d.localidade || '-')}/${esc(d.uf || '-')}</div>
+            <div>DDD</div><div>${esc(d.ddd || '-')}</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (tipo === 'ddd') {
       const d = q.replace(/\D/g,'');
       if (d.length !== 2) throw new Error('DDD precisa 2 dígitos');
       const r = await fetch(`https://brasilapi.com.br/api/ddd/v1/${d}`);
       if (!r.ok) throw new Error('DDD não encontrado');
-      data = await r.json();
-    } else if (tipo === 'diario') {
+      const j = await r.json();
+      res.innerHTML = `
+        <div class="card">
+          <h3>DDD ${esc(j.state || '')}</h3>
+          <div class="kv">
+            <div>Estado</div><div>${esc(j.state || '-')}</div>
+            <div>Cidades</div><div>${(j.cities || []).map(esc).join(', ')}</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (tipo === 'diario') {
       const r = await fetch('https://queridodiario.ok.org.br/api/gazettes?' + new URLSearchParams({ querystring: q, size: '15' }));
       if (!r.ok) throw new Error('Erro no Diário Oficial');
-      data = await r.json();
+      const d = await r.json();
+      const arr = d.gazettes || d.hits || [];
+      if (!arr.length) { res.innerHTML = '<div class="card"><div class="err">nenhum resultado.</div></div>'; return; }
+      res.innerHTML = arr.slice(0,10).map(g => `
+        <div class="card">
+          <h3>${esc(g.territory_name || g.state_code || 'Diário Oficial')} — ${esc((g.date||'').slice(0,10))}</h3>
+          <div class="kv">
+            <div>Edição</div><div>${esc(g.edition || '-')}</div>
+            <div>Trecho</div><div>${esc((g.excerpts && g.excerpts.join(' ') || g.snippet || '').slice(0,400))}</div>
+            <div>Link</div><div><a href="${esc(g.url || '#')}" target="_blank" style="color:var(--red2)">abrir</a></div>
+          </div>
+        </div>`).join('');
+      return;
     }
-    render(data, tipo);
   } catch (e) {
     res.innerHTML = `<div class="card"><div class="err">Erro: ${e.message}</div></div>`;
   } finally {
@@ -177,74 +335,6 @@ async function buscar(){
 }
 
 function esc(v){ return String(v ?? '-').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); }
-
-function render(d, t){
-  const res = document.getElementById('res');
-  res.innerHTML = '';
-
-  if (t === 'cnpj' && d.razao_social){
-    res.innerHTML = `
-      <div class="card">
-        <h3>${esc(d.razao_social)} <span class="pill">${esc(d.descricao_situacao_cadastral || 'ativa')}</span></h3>
-        <div class="kv">
-          <div>CNPJ</div><div>${esc(d.cnpj)}</div>
-          <div>Nome fantasia</div><div>${esc(d.nome_fantasia || '-')}</div>
-          <div>Porte</div><div>${esc(d.porte || '-')}</div>
-          <div>Capital social</div><div>${d.capital_social ? 'R$ ' + Number(d.capital_social).toLocaleString('pt-BR') : '-'}</div>
-          <div>Abertura</div><div>${esc(d.data_inicio_atividade || '-')}</div>
-          <div>Endereço</div><div>${esc(d.logradouro || '')} ${esc(d.numero || '')} — ${esc(d.bairro || '')}, ${esc(d.municipio || '')}/${esc(d.uf || '')}</div>
-          <div>CEP</div><div>${esc(d.cep || '-')}</div>
-          <div>CNAE</div><div>${esc(d.cnae_fiscal_descricao || '-')}</div>
-          <div>Telefone</div><div>${esc(d.ddd_telefone_1 || '-')}</div>
-          <div>E-mail</div><div>${esc(d.email || '-')}</div>
-        </div>
-      </div>`;
-    return;
-  }
-
-  if (t === 'cep' && d.cep){
-    res.innerHTML = `
-      <div class="card">
-        <h3>CEP ${esc(d.cep)}</h3>
-        <div class="kv">
-          <div>Logradouro</div><div>${esc(d.logradouro || '-')}</div>
-          <div>Bairro</div><div>${esc(d.bairro || '-')}</div>
-          <div>Cidade</div><div>${esc(d.localidade || '-')}/${esc(d.uf || '-')}</div>
-          <div>DDD</div><div>${esc(d.ddd || '-')}</div>
-        </div>
-      </div>`;
-    return;
-  }
-
-  if (t === 'ddd' && d.cities){
-    res.innerHTML = `
-      <div class="card">
-        <h3>DDD ${esc(d.state || '')}</h3>
-        <div class="kv">
-          <div>Estado</div><div>${esc(d.state || '-')}</div>
-          <div>Cidades</div><div>${d.cities.map(esc).join(', ')}</div>
-        </div>
-      </div>`;
-    return;
-  }
-
-  if (t === 'diario' && (d.gazettes || d.hits)){
-    const arr = d.gazettes || d.hits || [];
-    if (!arr.length) { res.innerHTML = '<div class="card"><div class="err">nenhum resultado.</div></div>'; return; }
-    res.innerHTML = arr.slice(0,10).map(g => `
-      <div class="card">
-        <h3>${esc(g.territory_name || g.state_code || 'Diário Oficial')} — ${esc((g.date||'').slice(0,10))}</h3>
-        <div class="kv">
-          <div>Edição</div><div>${esc(g.edition || '-')}</div>
-          <div>Trecho</div><div>${esc((g.excerpts && g.excerpts.join(' ') || g.snippet || '').slice(0,400))}</div>
-          <div>Link</div><div><a href="${esc(g.url || '#')}" target="_blank" style="color:var(--red2)">abrir</a></div>
-        </div>
-      </div>`).join('');
-    return;
-  }
-
-  res.innerHTML = `<div class="card"><pre style="white-space:pre-wrap;font-size:12px;color:#bbb">${esc(JSON.stringify(d, null, 2))}</pre></div>`;
-}
 </script>
 </body>
 </html>
