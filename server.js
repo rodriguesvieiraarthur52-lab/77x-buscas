@@ -78,5 +78,7 @@ app.post('/api/processos', async (req, res) => {
   } catch (e) { res.status(400).json({ ok: false, erro: e.message }); }
 });
 
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-app.listen(PORT, () => console.log('77X BUSCAS em http://localhost:' + PORT));
+app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')))if (require.main === module) {
+  app.listen(PORT, () => console.log('77X BUSCAS em http://localhost:' + PORT));
+}
+module.exports = app;
